@@ -1,0 +1,2 @@
+# Retrieval evaluation
+Evaluate fixed synthetic queries with recall@k, MRR, context relevance, latency and token usage. Record dataset/retrieval/model versions and report deterministic results separately from judge metrics.

@@ -1,17 +1,19 @@
 name: CI
 on: [push, pull_request]
-permissions: {contents: read}
+permissions: {contents: read, pull-requests: read}
 jobs:
   proposal-contracts:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: test -s README.md && test -s docs/architecture/solution-overview.md && test -s contracts/openapi.yaml && test -s contracts/dataset.schema.json || test -s docs/roadmap/milestones.md
+      - run: test -s README.md && test -s docs/architecture/solution-overview.md && test -s contracts/openapi.yaml && test -s docs/roadmap/milestones.md
   python-quality:
     if: ${{ hashFiles('pyproject.toml') != '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --all-extras
       - run: uv run ruff check .
