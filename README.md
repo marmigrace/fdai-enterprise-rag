@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.svg">
-  <img src="assets/readme/hero-light.svg" width="100%" alt="Enterprise RAG, part of the Forward-Deployed AI Lab: a secure policy and procedure assistant over synthetic documents. Proposal, no code yet. Documents are chunked, hashed and indexed, retrieval is filtered by access control, and every citation quote is verified by code.">
+  <img src="assets/readme/hero-light.svg" width="100%" alt="Enterprise RAG, part of the Forward-Deployed AI Lab: a secure policy and procedure assistant over synthetic documents. Documents are chunked, hashed and indexed, retrieval is filtered by access control, and every citation quote is verified by code.">
 </picture>
 
 <h1 align="center">Enterprise RAG</h1>
@@ -21,7 +21,9 @@
   <a href="#part-of-the-forward-deployed-ai-lab">The lab</a>
 </p>
 
-**A policy and procedure assistant that answers with citations, and checks every quote before you see it.**
+**A policy assistant a risk team can sign off: every answer cited, every quote checked.**
+
+*Where it's heading:* trusted enterprise answers, with permission-aware retrieval and citations verified by code before anyone reads them.
 
 > **Status:** architecture and contract proposal; nothing is implemented yet. Target organisation `forward-deployed-ai-lab`; current owner `marmigrace`. Everything below is the plan, not a result.
 
@@ -123,4 +125,4 @@ Nine small, honest projects that show how AI gets deployed inside an enterprise:
 
 ---
 
-<p align="center"><sub>Built by <a href="https://github.com/marmigrace">Marmi</a>: AI does the heavy lifting, plain code says pass or fail, and a person signs off.</sub></p>
+<p align="center"><a href="https://github.com/marmigrace"><img src="assets/readme/avatar.png" width="64" height="64" alt="Marmi's avatar"></a><br><sub>Built by <a href="https://github.com/marmigrace">Marmi</a>: AI does the heavy lifting, plain code says pass or fail, and a person signs off.</sub></p>
