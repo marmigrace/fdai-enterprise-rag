@@ -6,17 +6,17 @@ lint:
 	uv run ruff check .
 typecheck:
 	uv run mypy src
- test:
+test:
 	uv run pytest tests/unit tests/contract
- test-integration:
+test-integration:
 	uv run pytest tests/integration
- eval:
+eval:
 	uv run pytest tests/evals
 up:
 	docker compose up --build
- down:
+down:
 	docker compose down --remove-orphans
- build:
+build:
 	docker build -t fdai-enterprise-rag:local .
 security-scan:
 	uv run pip-audit

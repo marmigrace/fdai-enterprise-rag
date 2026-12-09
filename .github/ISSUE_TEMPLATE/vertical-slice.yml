@@ -1,0 +1,22 @@
+name: Vertical slice
+description: Propose one reviewable, testable project increment
+title: "[Slice]: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: outcome
+    attributes: {label: Outcome, description: User-visible result and acceptance criteria}
+    validations: {required: true}
+  - type: textarea
+    id: contracts
+    attributes: {label: Contracts and architecture, description: APIs, schemas, ADRs, and trust boundaries affected}
+  - type: textarea
+    id: validation
+    attributes: {label: Validation, description: Unit, integration, contract, evaluation, and security checks}
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope checks
+      options:
+        - {label: Synthetic data only, required: true}
+        - {label: No secrets or prompt/document content in logs, required: true}
