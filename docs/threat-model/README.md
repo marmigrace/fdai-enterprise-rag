@@ -1,0 +1,3 @@
+# Threat model status
+
+Threat model is a review gate, not an approval. Before deployment, document assets, actors, trust boundaries, abuse cases, mitigations, residual risks, and evidence. Primary risks include malicious uploads/parser exploits, prompt injection in source documents, unauthorized retrieval, stale-version leakage, sensitive logging, and denial of service through expensive parsing or model calls. Synthetic fixtures only.

@@ -1,0 +1,38 @@
+openapi: 3.1.0
+info:
+  title: fdai-enterprise-rag API
+  version: 0.1.0
+  description: Proposed contract; implementation not yet available.
+paths:
+  /v1/documents:
+    post:
+      summary: Submit a document for ingestion
+      responses:
+        '202': {description: Accepted}
+  /v1/documents/{document_id}:
+    get:
+      summary: Get document ingestion status
+      parameters:
+        - {name: document_id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200': {description: Document status}
+    delete:
+      summary: Delete a document and exclude its chunks from retrieval
+      parameters:
+        - {name: document_id, in: path, required: true, schema: {type: string}}
+      responses:
+        '204': {description: Deleted}
+  /v1/search:
+    post:
+      summary: Search authorized indexed chunks
+      responses:
+        '200': {description: Search results}
+  /v1/answers:
+    post:
+      summary: Generate a structured answer with validated citations
+      responses:
+        '200': {description: Answer with citations and usage metadata}
+  /health:
+    get: {summary: Liveness, responses: {'200': {description: Healthy}}}
+  /ready:
+    get: {summary: Readiness, responses: {'200': {description: Ready}}}
