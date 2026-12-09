@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.svg">
-  <img src="assets/readme/hero-light.svg" width="100%" alt="Enterprise RAG, part of the Forward-Deployed AI Lab: a secure policy and procedure assistant over synthetic documents. Documents are chunked, hashed and indexed, retrieval is filtered by access control, and every citation quote is verified by code.">
+  <img src="assets/readme/hero-light.svg" width="100%" alt="Enterprise RAG, part of the Forward-Deployed AI Lab: retrieval-augmented generation for the enterprise. Documents are chunked, embedded and indexed for vector and keyword search; a question runs hybrid search, reranking and security trimming, and the answer is grounded in the sources with citations.">
 </picture>
 
 <h1 align="center">Enterprise RAG</h1>
@@ -21,9 +21,9 @@
   <a href="#part-of-the-forward-deployed-ai-lab">The lab</a>
 </p>
 
-**A policy assistant a risk team can sign off: every answer cited, every quote checked.**
+**Enterprise RAG: retrieval-augmented generation that is secure, grounded in your documents, and cites every answer.**
 
-*Where it's heading:* trusted enterprise answers, with permission-aware retrieval and citations verified by code before anyone reads them.
+*Where it's heading:* a reference enterprise RAG pipeline: chunking, embedding, hybrid search, reranking, security trimming and cited, grounded answers.
 
 > **Status:** architecture and contract proposal; nothing is implemented yet. Target organisation `forward-deployed-ai-lab`; current owner `marmigrace`. Everything below is the plan, not a result.
 
