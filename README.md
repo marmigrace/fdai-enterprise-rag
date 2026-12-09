@@ -1,13 +1,110 @@
-# fdai-enterprise-rag
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.svg">
+  <img src="assets/readme/hero-light.svg" width="100%" alt="Enterprise RAG, part of the Forward-Deployed AI Lab: a secure policy and procedure assistant over synthetic documents. Proposal, no code yet. Documents are chunked, hashed and indexed, retrieval is filtered by access control, and every citation quote is verified by code.">
+</picture>
 
-Secure policy and procedure assistant for synthetic documents, hybrid retrieval, and answers with verifiable citations.
+<h1 align="center">Enterprise RAG</h1>
 
-**Status:** Architecture and contract proposal; no application vertical slice yet. **Portfolio target:** `forward-deployed-ai-lab`; current repository owner: `marmigrace`.
+<p align="center">
+  <img src="https://img.shields.io/badge/lab-Forward--Deployed%20AI-2B6A8F?style=flat-square" alt="Forward-Deployed AI Lab">
+  <img src="https://img.shields.io/badge/status-proposal%2C%20no%20code%20yet-B26B00?style=flat-square" alt="Status: proposal, no code yet">
+  <img src="https://img.shields.io/badge/data-synthetic%20only-A0473A?style=flat-square" alt="Data: synthetic only">
+  <img src="https://img.shields.io/badge/project-Enterprise%20RAG-5B6773?style=flat-square" alt="Project: Enterprise RAG">
+</p>
 
-## Proposed first slice
-Ingest a synthetic Markdown document, deterministically chunk and index it, retrieve relevant passages, generate a schema-constrained answer, and validate citations. Domain logic stays independent of Azure SDKs. Local retrieval uses PostgreSQL/pgvector; deployment adapters target Azure AI Search and Azure OpenAI.
+<p align="center">
+  <a href="#why-this-exists">Why</a> ·
+  <a href="#how-it-will-work">How it works</a> ·
+  <a href="#guardrails">Guardrails</a> ·
+  <a href="#roadmap">Roadmap</a> ·
+  <a href="#repository-map">Map</a> ·
+  <a href="#part-of-the-forward-deployed-ai-lab">The lab</a>
+</p>
 
-## Quality gates
-Use Python 3.12, `uv`, FastAPI, Pydantic, Ruff, mypy, pytest, PostgreSQL, and OpenTelemetry. Run `make bootstrap`, `make lint`, `make typecheck`, `make test`, `make test-integration`, `make eval`, `make up`, `make down`, `make build`, and `make security-scan` as the implementation lands.
+**A policy and procedure assistant that answers with citations, and checks every quote before you see it.**
 
-See `docs/architecture/solution-overview.md`, `docs/adr/`, `contracts/openapi.yaml`, and `docs/roadmap/milestones.md`. Synthetic data only; never log prompts or document content by default.
+> **Status:** architecture and contract proposal; nothing is implemented yet. Target organisation `forward-deployed-ai-lab`; current owner `marmigrace`. Everything below is the plan, not a result.
+
+## Why this exists
+
+Enterprise chat assistants are easy to demo and hard to trust. They paraphrase policies that were superseded last month, leak documents to people who shouldn't see them, and cite sources that don't say what the answer claims.
+
+This project builds the version a risk team could sign off: retrieval filtered by the caller's access before generation, deterministic chunking and versioning so stale text can't come back, and a citation check that rejects any quote not found in the source.
+
+## How it will work
+
+```mermaid
+flowchart LR
+    A["Synthetic document<br/>upload"]
+    B["Validate, parse,<br/>chunk and hash"]
+    C["Index with<br/>ACL metadata"]
+    D["Retrieve, filtered<br/>by caller ACL"]
+    E["Structured<br/>answer"]
+    F(["Citation quotes<br/>verified"])
+    A --> B --> C --> D --> E --> F
+    classDef step fill:#E3EEF5,stroke:#2B6A8F,color:#14202B
+    classDef ok fill:#E2F2EA,stroke:#2E7D5B,color:#14202B
+    class A,B,C,D,E step
+    class F ok
+```
+
+**First slice:** Ingest a synthetic Markdown document, deterministically chunk and index it, retrieve relevant passages, generate a schema-constrained answer, and validate citations.
+
+## Guardrails
+
+- Synthetic documents only; prompts and document content are never logged by default.
+- Uploaded files and retrieved text are treated as untrusted input.
+- Authorisation happens at retrieval time, never by filtering after generation.
+- Domain logic stays independent of Azure SDKs: local pgvector adapters, Azure AI Search and Azure OpenAI for deployment.
+- Entra ID for users, managed identity between services, secrets in Key Vault.
+
+## Planned stack
+
+Python 3.12 · uv · FastAPI · Pydantic · Ruff · mypy · pytest · PostgreSQL/pgvector · OpenTelemetry · Azure AI Search · Azure OpenAI
+
+Review the architecture, ADRs, contracts, threat model and milestones before implementing.
+
+Once code lands, the standard targets are `make bootstrap`, `make lint`, `make typecheck`, `make test`, `make test-integration`, `make eval`, `make up`, `make down`, `make build`, `make security-scan`.
+
+## Roadmap
+
+| | Milestone |
+|---|---|
+| **M1** | Architecture and contracts |
+| **M2** | Development environment and quality gates |
+| **M3** | First vertical slice (only after M1 review) |
+| **M4** | Azure deployment and hardening |
+
+Full breakdown: [milestones](docs/roadmap/milestones.md).
+
+## Repository map
+
+| Read | Why |
+|---|---|
+| [Solution overview](docs/architecture/solution-overview.md) | Goal, components, data flow and boundaries |
+| [Architecture decisions](docs/adr/) | Language, persistence, deployment, observability, contracts |
+| Contracts | [`openapi.yaml`](contracts/openapi.yaml) |
+| [Threat model](docs/threat-model/README.md) | Trust boundaries and risks |
+| [Case study requirements](docs/case-study/README.md) | What a published case study must show |
+| Runbooks | [local development](docs/runbooks/local-development.md) |
+| [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) | How to propose changes and report issues |
+
+## Part of the Forward-Deployed AI Lab
+
+Nine small, honest projects that show how AI gets deployed inside an enterprise: governed, measured and safe to run.
+
+| | Project | What it shows |
+|---|---|---|
+| ⭐ | **Enterprise RAG** | Policy answers with verified citations |
+|  | [Agentic Workflows](https://github.com/marmigrace/fdai-agentic-workflows) | Durable investigations, human-approved writes |
+|  | [Multi-Agent Research](https://github.com/marmigrace/fdai-multi-agent-research) | Cited reports; does more agents help? |
+|  | [LLM Evaluation](https://github.com/marmigrace/fdai-llm-evaluation) | Reproducible evals for RAG and agents |
+|  | [AI Gateway](https://github.com/marmigrace/fdai-ai-gateway) | One governed front door to model APIs |
+|  | [AI FinOps](https://github.com/marmigrace/fdai-ai-finops) | What AI costs, and what it delivered |
+|  | [Incident Investigator](https://github.com/marmigrace/fdai-incident-investigator) | Read-only, evidence-backed incident analysis |
+|  | [Enterprise Integration](https://github.com/marmigrace/fdai-enterprise-integration) | Event-driven contract processing |
+|  | [FDAI Portfolio](https://github.com/marmigrace/fdai-portfolio) | The catalogue and case studies for all nine |
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/marmigrace">Marmi</a>: AI does the heavy lifting, plain code says pass or fail, and a person signs off.</sub></p>
