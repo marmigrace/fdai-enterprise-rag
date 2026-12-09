@@ -66,6 +66,22 @@ Review the architecture, ADRs, contracts, threat model and milestones before imp
 
 Once code lands, the standard targets are `make bootstrap`, `make lint`, `make typecheck`, `make test`, `make test-integration`, `make eval`, `make up`, `make down`, `make build`, `make security-scan`.
 
+## Under the hood
+
+Five design decisions are already written down as proposed ADRs:
+
+| Decision | What was chosen |
+|---|---|
+| [Language and framework](docs/adr/0001-language-framework.md) | Python 3.12, FastAPI, Pydantic, `uv`, Ruff, mypy, and pytest |
+| [Persistence and retrieval](docs/adr/0002-persistence.md) | PostgreSQL 16+ is the local relational store |
+| [Deployment](docs/adr/0003-deployment.md) | Docker/Compose for reproducible local development |
+| [Observability](docs/adr/0004-observability.md) | Instrument through OpenTelemetry and structured logs |
+| [API and data contracts](docs/adr/0005-api-and-events.md) | Publish OpenAPI 3.1 contracts and JSON Schema for persisted/indexed records |
+
+**Quality gates already in `.github/workflows/`:** CI, CodeQL code scanning, container image scanning and a release workflow; most jobs only do real work once code exists. A dev container, Docker Compose file and `.env.example` are ready for local development.
+
+**Engineering on show:** retrieval design, access control at query time, citation verification, hexagonal ports and adapters, Azure AI Search and Azure OpenAI.
+
 ## Roadmap
 
 | | Milestone |
