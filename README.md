@@ -42,20 +42,10 @@ This project will filter retrieval by the caller's access before generation. It 
 
 ## How it will work
 
-```mermaid
-flowchart LR
-    A["Synthetic document<br/>upload"]
-    B["Validate, parse,<br/>chunk and hash"]
-    C["Index with<br/>ACL metadata"]
-    D["Retrieve, filtered<br/>by caller ACL"]
-    E["Structured<br/>answer"]
-    F(["Citation quotes<br/>verified"])
-    A --> B --> C --> D --> E --> F
-    classDef step fill:#E3EEF5,stroke:#2B6A8F,color:#14202B
-    classDef ok fill:#E2F2EA,stroke:#2E7D5B,color:#14202B
-    class A,B,C,D,E step
-    class F ok
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/diagrams/readme-flow-dark.excalidraw.svg">
+  <img alt="Flow from left to right: a synthetic document is uploaded, then validated, parsed, chunked and hashed, then indexed with access-control metadata, then retrieved filtered by the caller's access, then a structured answer, with citation quotes verified." src="./docs/diagrams/readme-flow-light.excalidraw.svg">
+</picture>
 
 The first slice will ingest a synthetic Markdown document, deterministically chunk and index it, retrieve relevant passages, generate a schema-constrained answer and validate citations.
 
