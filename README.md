@@ -44,7 +44,7 @@ This project will filter retrieval by the caller's access before generation. It 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/diagrams/readme-flow-dark.excalidraw.svg">
-  <img alt="How it will work: Synthetic document upload; Validate, parse, chunk and hash; Index with ACL metadata; Retrieve, filtered by caller ACL; Structured answer; Citation quotes verified" src="./docs/diagrams/readme-flow-light.excalidraw.svg">
+  <img alt="How it will work: Synthetic document upload. Validate, parse, chunk and hash. Index with ACL metadata. Retrieve, filtered by caller ACL. Structured answer. Citation quotes verified" src="./docs/diagrams/readme-flow-light.excalidraw.svg">
 </picture>
 
 The first slice will ingest a synthetic Markdown document, deterministically chunk and index it, retrieve relevant passages, generate a schema-constrained answer and validate citations.
