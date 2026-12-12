@@ -74,7 +74,7 @@ The full breakdown is in the [milestones](docs/roadmap/milestones.md).
 
 ## Getting started
 
-There is no code to run yet, so start by reading. Review the architecture, ADRs, contracts, threat model and milestones before implementing. The roadmap and the repository map link them.
+There's no code to run yet, so start by reading. The repository map links the architecture, ADRs, contracts, threat model and milestones. Review them before implementing.
 
 Once code lands, the standard targets are `make bootstrap`, `make lint`, `make typecheck`, `make test`, `make test-integration`, `make eval`, `make up`, `make down`, `make build` and `make security-scan`.
 
@@ -103,8 +103,6 @@ Five design decisions are already written down as proposed ADRs:
 | [API and data contracts](docs/adr/0005-api-and-events.md) | Publish OpenAPI 3.1 contracts and JSON Schema for persisted/indexed records |
 
 The quality gates already in `.github/workflows/` are CI, CodeQL code scanning, container image scanning and a release workflow. Most jobs only do real work once code exists. A dev container, Docker Compose file and `.env.example` are ready for local development.
-
-The planned work covers retrieval design, access control at query time, citation verification, hexagonal ports and adapters, plus Azure AI Search and Azure OpenAI.
 
 ## Contributing
 
