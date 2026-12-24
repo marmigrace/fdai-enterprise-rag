@@ -23,10 +23,11 @@ mypy_path = "src"
 line-length = 100
 target-version = "py312"
 src = ["src", "tests"]
-extend-exclude = ["scripts"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S", "SIM"]
 
 [tool.ruff.lint.per-file-ignores]
+# scripts/check.py is shared repo tooling: not reformatted here, only its known findings ignored.
+"scripts/check.py" = ["E501", "S603", "S607"]
 "tests/**" = ["S101", "S105", "S311", "E501"]

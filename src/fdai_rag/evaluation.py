@@ -143,6 +143,14 @@ def render_report(results: dict[str, Any], latency: dict[str, dict[str, float]])
         "lexical matching.",
         "- Hybrid here means BM25-style lexical plus the dense stub fused with reciprocal rank "
         "fusion. Reranking is blocked (not approved) and is not evaluated.",
+        "- `answered_correctly` (0.7222) is below recall@3 (1.0) because the stub abstains when "
+        "fewer than 60% of query terms appear in one sentence (a02, a03, a05, a07), and a10 is "
+        "answered with a valid citation to the wrong sentence. Citation validity is not answer "
+        "correctness.",
+        "- `stale_chunks_in_results` is 0 by construction: only the active version is stored. "
+        "It is a regression guard, not evidence of robustness.",
+        "- This report is a baseline. No threshold or gate is enforced on these numbers except "
+        "the safety counts asserted in tests/evals/test_report.py.",
         "- `citation_validity_of_answered` is 1.0 by construction: invalid citations are refused "
         "before an answer is returned. Refusal behaviour is tested in tests/unit/test_pipeline.py.",
         "",

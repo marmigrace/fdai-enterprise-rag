@@ -134,3 +134,27 @@ def test_large_corpus_still_filters_and_is_bounded() -> None:
     hits = idx.search("widget handling", Principal("u", frozenset({"employee"})), k=10)
     assert len(hits) == 10
     assert all("employee" in h.chunk.allowed_roles for h in hits)
+
+
+def test_title_only_edit_at_same_version_is_rejected() -> None:
+    idx = InMemoryIndex()
+    idx.ingest(make_doc())
+    with pytest.raises(VersionConflict):
+        idx.ingest(make_doc(title="Renamed Title"))
+
+
+def test_section_only_edit_at_same_version_is_rejected() -> None:
+    idx = InMemoryIndex()
+    idx.ingest(make_doc(body="## A\n\nSame text here for the test."))
+    with pytest.raises(VersionConflict):
+        idx.ingest(make_doc(body="## B\n\nSame text here for the test."))
+
+
+def test_delete_and_update_leave_no_orphan_tokens_or_vectors() -> None:
+    idx = InMemoryIndex()
+    idx.ingest(make_doc(version=1))
+    old_ids = {"DOC-ONE:v1:c000"}
+    idx.ingest(make_doc(version=2, body="Replacement text about parking."))
+    assert not (old_ids & set(idx._tokens)) and not (old_ids & set(idx._vectors))
+    idx.delete("DOC-ONE")
+    assert idx._tokens == {} and idx._vectors == {}

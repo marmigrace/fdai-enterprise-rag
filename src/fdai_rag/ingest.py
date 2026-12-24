@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import re
+import unicodedata
 from pathlib import Path
 
 from .models import Chunk, Document
@@ -20,9 +22,20 @@ _INJECTION = re.compile(
 )
 
 
+_INVISIBLE = re.compile(r"[\u200b-\u200f\u2060-\u2064\ufeff\u00ad]")
+
+
+def normalise_for_scan(text: str) -> str:
+    """NFKC, drop zero-width and other format characters, collapse all whitespace to one space."""
+    text = unicodedata.normalize("NFKC", text)
+    text = _INVISIBLE.sub("", text)
+    text = "".join(ch for ch in text if unicodedata.category(ch) != "Cf")
+    return re.sub(r"\s+", " ", text).strip()
+
+
 def looks_like_injection(text: str) -> bool:
     """Heuristic only. A miss is possible; see docs/architecture/rag-slice.md."""
-    return _INJECTION.search(text) is not None
+    return _INJECTION.search(normalise_for_scan(text)) is not None
 
 
 def parse_document(raw: str) -> Document:
@@ -93,8 +106,25 @@ def chunk_document(doc: Document) -> list[Chunk]:
                     section=section,
                     text=text,
                     allowed_roles=doc.allowed_roles,
-                    content_hash=hashlib.sha256(text.encode("utf-8")).hexdigest(),
+                    content_hash=hashlib.sha256(
+                        f"{doc.title}\n{section}\n{text}".encode()
+                    ).hexdigest(),
                     suspicious=looks_like_injection(text),
                 )
             )
-    return chunks
+    return _flag_spanning(doc, chunks)
+
+
+def _flag_spanning(doc: Document, chunks: list[Chunk]) -> list[Chunk]:
+    """Quarantine chunks involved in a match that spans a chunk boundary.
+
+    Checks adjacent chunk pairs, then the whole body; if the body matches but no
+    chunk does, every chunk is flagged (conservative).
+    """
+    flagged = {c.chunk_id for c in chunks if c.suspicious}
+    for a, b in zip(chunks, chunks[1:], strict=False):
+        if looks_like_injection(f"{a.text} {b.text}"):
+            flagged.update((a.chunk_id, b.chunk_id))
+    if not flagged and looks_like_injection(doc.body):
+        flagged = {c.chunk_id for c in chunks}
+    return [dataclasses.replace(c, suspicious=True) if c.chunk_id in flagged else c for c in chunks]

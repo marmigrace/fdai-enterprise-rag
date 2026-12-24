@@ -74,7 +74,7 @@ class GenerationResponse:
     citations: tuple[Citation, ...] = ()
 
 
-AnswerStatus = Literal["answered", "abstained", "refused_invalid_citation"]
+AnswerStatus = Literal["answered", "abstained", "refused_invalid_citation", "refused_ungrounded"]
 
 
 @dataclass(frozen=True)

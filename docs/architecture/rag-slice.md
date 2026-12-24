@@ -17,8 +17,9 @@ Status: implemented as a local slice for issue 24. Synthetic data and stubs only
 | Role filter before scoring | `InMemoryIndex._eligible`; IDF and length statistics use eligible chunks only, so restricted text cannot shift visible scores | `tests/unit/test_index.py` |
 | Only the active version is searchable | `ingest` removes the old version | `test_superseded_version_never_returned` |
 | Restricted text never reaches the model | pipeline passes only search results to the gateway | `test_restricted_text_never_reaches_model_context` |
-| Document text is untrusted | suspicious chunks (regex heuristic) are quarantined before generation; the stub gateway ignores instructions by construction | `test_injected_chunk_is_quarantined_before_generation` |
+| Document text is untrusted | suspicious chunks (regex heuristic over NFKC-normalised, zero-width-stripped, whitespace-collapsed text; adjacent chunk pairs and the whole body are scanned too) are quarantined before generation, and the fetch is widened so quarantined chunks do not displace legitimate top-k hits; the stub gateway ignores instructions by construction | `test_injected_chunk_is_quarantined_before_generation` |
 | Citations name the exact authorised source | `citations.validate_citation` re-checks chunk, caller role, document, version and exact quote against the live index | `tests/unit/test_pipeline.py` |
+| Answer bound to quote | the answer text must be contained in a validated cited quote, else status `refused_ungrounded` | `test_unrelated_answer_with_valid_citation_is_refused_as_ungrounded` |
 | Abstain when unsupported | stub abstains below 60 percent query-term coverage; refusals counted in the report | `test_abstains_when_no_support` |
 
 ## Stub boundary for FDAI-01 and FDAI-02
@@ -40,6 +41,7 @@ FDAI-01 (gateway) and FDAI-02 (evaluation) contracts are not merged. `src/fdai_r
 
 - Retrieval quality on real text, real embeddings or real models. The stub embedding and extractive generator are test doubles, and the eval set is tiny and written by the same author as the corpus.
 - Prompt-injection resistance in general. Quarantine is a regex heuristic; a paraphrased attack would pass it. What is shown is that flagged text never reaches the gateway and that the stub does not follow instructions.
-- Citation validation proves the quote exists in an authorised, current chunk. It does not prove the answer text is entailed by the quote.
+- Citation validation proves the quote exists in an authorised, current chunk, and the extractive check proves the answer text is contained in a cited quote. Neither proves a paraphrased answer is entailed by its quote.
+- `InMemoryIndex.get_chunk` is a linear scan (known limit).
 - Concurrency safety: the index is not thread-safe. Role names are treated as given; real identity and authorisation are out of scope and untouched.
 - Latency figures are single-run wall clock on one machine over 23 chunks.
