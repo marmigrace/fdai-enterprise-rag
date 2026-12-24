@@ -7,7 +7,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/lab-Forward--Deployed%20AI-2B6A8F?style=flat-square" alt="Forward-Deployed AI Lab">
-  <img src="https://img.shields.io/badge/status-proposal%2C%20no%20code%20yet-B26B00?style=flat-square" alt="Status: proposal, no code yet">
+  <img src="https://img.shields.io/badge/status-first%20slice%2C%20local%20stubs-B26B00?style=flat-square" alt="Status: first slice, local stubs">
   <img src="https://img.shields.io/badge/data-synthetic%20only-A0473A?style=flat-square" alt="Data: synthetic only">
   <img src="https://img.shields.io/badge/project-Enterprise%20RAG-5B6773?style=flat-square" alt="Project: Enterprise RAG">
 </p>
@@ -16,9 +16,9 @@
 
 It's heading towards a reference enterprise RAG pipeline with chunking, embedding, hybrid search, reranking, security trimming and cited, grounded answers. If it can't point to the paragraph, it doesn't get to sound confident.
 
-**Status:** Active. The architecture and contracts are a proposal and nothing is implemented yet.
+**Status:** Active. The architecture and contracts are a proposal. A first local slice (FDAI-03) runs on synthetic data with stub generation and embedding: see [the slice design](docs/architecture/rag-slice.md). There is no API server, no reranking and no real model yet.
 
-The target organisation is `forward-deployed-ai-lab` and the current owner is `marmigrace`. Everything below is a plan.
+The target organisation is `forward-deployed-ai-lab` and the current owner is `marmigrace`. Everything below is a plan unless the slice design says it is built.
 
 ## Contents
 
@@ -74,9 +74,18 @@ The full breakdown is in the [milestones](docs/roadmap/milestones.md).
 
 ## Getting started
 
-There's no code to run yet, so start by reading. The repository map links the architecture, ADRs, contracts, threat model and milestones. Review them before implementing.
+Needs Python 3.12 and [uv](https://docs.astral.sh/uv/). No network service, model or cloud account is used.
 
-Once code lands, the standard targets are `make bootstrap`, `make lint`, `make typecheck`, `make test`, `make test-integration`, `make eval`, `make up`, `make down`, `make build` and `make security-scan`.
+```sh
+uv sync                                                  # pinned by uv.lock
+PYTHONPATH=src uv run python -m fdai_rag ask "How many days of annual leave do staff get?"
+PYTHONPATH=src uv run python -m fdai_rag ask --roles hr "What is the grade 5 salary band?"
+PYTHONPATH=src uv run python -m fdai_rag eval            # baseline vs hybrid metrics
+PYTHONPATH=src uv run python -m fdai_rag eval --write    # refresh docs/evaluation/report.md
+python3 scripts/check.py                                 # all local checks
+```
+
+The latest results are in the [evaluation report](docs/evaluation/report.md). They come from stubs on a small synthetic set and are not a model benchmark. The standard targets are `make bootstrap`, `make lint`, `make typecheck`, `make test`, `make eval`; `make test-integration`, `make up`, `make down`, `make build` and `make security-scan` have nothing to run yet.
 
 ## Repository map
 
@@ -84,7 +93,9 @@ Once code lands, the standard targets are `make bootstrap`, `make lint`, `make t
 |---|---|
 | [Solution overview](docs/architecture/solution-overview.md) | Goal, components, data flow and boundaries |
 | [Architecture decisions](docs/adr/) | Language, persistence, deployment, observability, contracts |
+| [Slice design](docs/architecture/rag-slice.md) | What FDAI-03 built, what it proves, what is blocked |
 | Contracts | [`openapi.yaml`](contracts/openapi.yaml) |
+| [Evaluation report](docs/evaluation/report.md) | Reproducible baseline-vs-hybrid metrics |
 | [Threat model](docs/threat-model/README.md) | Trust boundaries and risks |
 | [Case study requirements](docs/case-study/README.md) | What a published case study must show |
 | Runbooks | [local development](docs/runbooks/local-development.md) |
