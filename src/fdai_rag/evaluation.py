@@ -143,7 +143,8 @@ def render_report(results: dict[str, Any], latency: dict[str, dict[str, float]])
         "lexical matching.",
         "- Hybrid here means BM25-style lexical plus the dense stub fused with reciprocal rank "
         "fusion. Reranking is blocked (not approved) and is not evaluated.",
-        "- `answered_correctly` (0.7222) is below recall@3 (1.0) because the stub abstains when "
+        f"- `answered_correctly` ({results['modes']['hybrid']['answered_correctly']}) is below "
+        f"recall@3 ({results['modes']['hybrid']['recall@3']}) because the stub abstains when "
         "fewer than 60% of query terms appear in one sentence (a02, a03, a05, a07), and a10 is "
         "answered with a valid citation to the wrong sentence. Citation validity is not answer "
         "correctness.",

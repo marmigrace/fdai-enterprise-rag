@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from .citations import validate_citation
 from .gateway import ModelGateway
 from .index import InMemoryIndex, Mode
@@ -19,15 +21,10 @@ def answer_question(
     """Authorisation and version filtering happen inside `index.search`, before this
     function sees any text. Suspicious chunks are dropped before the gateway call.
     """
-    # Backfill: widen the fetch by the quarantined count so a planted chunk cannot
-    # displace a legitimate top-k hit.
-    fetch = k
-    while True:
-        hits = index.search(question, principal, mode=mode, k=fetch)
-        quarantined = tuple(h.chunk.chunk_id for h in hits if h.chunk.suspicious)
-        if len(hits) < fetch or len(hits) - len(quarantined) >= k:
-            break
-        fetch = k + len(quarantined)
+    # Backfill: fetch k plus every quarantinable chunk the caller can see, in one bounded
+    # search, so planted chunks cannot displace legitimate top-k hits.
+    hits = index.search(question, principal, mode=mode, k=k + index.suspicious_count(principal))
+    quarantined = tuple(h.chunk.chunk_id for h in hits if h.chunk.suspicious)
     usable = [h.chunk for h in hits if not h.chunk.suspicious][:k]
     if not usable:
         return Answer("abstained", "", quarantined_chunk_ids=quarantined, reason="no support")
@@ -43,12 +40,27 @@ def answer_question(
         problem = validate_citation(cit, index, principal, allowed)
         if problem:
             return Answer("refused_invalid_citation", "", (), ids, quarantined, problem)
-    quotes = [_squash(c.quote) for c in response.citations]
-    if not response.answer.strip() or not any(_squash(response.answer) in q for q in quotes):
+    if not any(_grounded(response.answer, c.quote) for c in response.citations):
         return Answer(
             "refused_ungrounded", "", (), ids, quarantined, "answer not contained in a cited quote"
         )
     return Answer("answered", response.answer, response.citations, ids, quarantined)
+
+
+MIN_ANSWER_CHARS = 12
+MIN_QUOTE_FRACTION = 0.6
+
+
+def _grounded(answer: str, quote: str) -> bool:
+    """Answer must sit on word boundaries inside the quote and cover most of it.
+
+    This blocks fragments ("five", "Staff must"). It cannot catch a long truncation
+    that flips meaning; see docs/architecture/rag-slice.md.
+    """
+    a, q = _squash(answer), _squash(quote)
+    if len(a) < MIN_ANSWER_CHARS or len(a) < MIN_QUOTE_FRACTION * len(q):
+        return False
+    return re.search(rf"(?<!\w){re.escape(a)}(?!\w)", q) is not None
 
 
 def _squash(text: str) -> str:

@@ -22,20 +22,33 @@ _INJECTION = re.compile(
 )
 
 
-_INVISIBLE = re.compile(r"[\u200b-\u200f\u2060-\u2064\ufeff\u00ad]")
+_EXTRA_INVISIBLE = frozenset(
+    [0x034F, 0x115F, 0x1160, 0x3164, *range(0xFE00, 0xFE10), *range(0xE0100, 0xE01F0)]
+)
+_TAG_CHARS = re.compile("[\U000e0000-\U000e007f]")
+
+
+def has_tag_characters(text: str) -> bool:
+    """Unicode tag characters can hide instructions; treat any as suspicious outright."""
+    return _TAG_CHARS.search(text) is not None
+
+
+def strip_invisible(text: str) -> str:
+    """Remove format characters (category Cf) and default-ignorable code points outside Cf."""
+    return "".join(
+        ch for ch in text if unicodedata.category(ch) != "Cf" and ord(ch) not in _EXTRA_INVISIBLE
+    )
 
 
 def normalise_for_scan(text: str) -> str:
-    """NFKC, drop zero-width and other format characters, collapse all whitespace to one space."""
-    text = unicodedata.normalize("NFKC", text)
-    text = _INVISIBLE.sub("", text)
-    text = "".join(ch for ch in text if unicodedata.category(ch) != "Cf")
+    """NFKC, drop invisible characters, collapse all whitespace to one space."""
+    text = strip_invisible(unicodedata.normalize("NFKC", strip_invisible(text)))
     return re.sub(r"\s+", " ", text).strip()
 
 
 def looks_like_injection(text: str) -> bool:
     """Heuristic only. A miss is possible; see docs/architecture/rag-slice.md."""
-    return _INJECTION.search(normalise_for_scan(text)) is not None
+    return has_tag_characters(text) or _INJECTION.search(normalise_for_scan(text)) is not None
 
 
 def parse_document(raw: str) -> Document:
@@ -78,6 +91,10 @@ def load_documents(directory: Path) -> list[Document]:
 
 def chunk_document(doc: Document) -> list[Chunk]:
     """Split by `##` section, then pack paragraphs up to MAX_CHUNK_CHARS. Stable IDs."""
+    tagged = has_tag_characters(doc.body)
+    # Stored and model-visible text has invisible characters removed, so what is
+    # scanned is what is consumed.
+    doc = dataclasses.replace(doc, body=strip_invisible(doc.body))
     sections: list[tuple[str, list[str]]] = [("Overview", [])]
     for block in re.split(r"\n\s*\n", doc.body):
         block = block.strip()
@@ -112,19 +129,29 @@ def chunk_document(doc: Document) -> list[Chunk]:
                     suspicious=looks_like_injection(text),
                 )
             )
-    return _flag_spanning(doc, chunks)
+    return _flag_spanning(doc, chunks, force_all=tagged)
 
 
-def _flag_spanning(doc: Document, chunks: list[Chunk]) -> list[Chunk]:
-    """Quarantine chunks involved in a match that spans a chunk boundary.
+def _flag_spanning(doc: Document, chunks: list[Chunk], force_all: bool) -> list[Chunk]:
+    """Quarantine every chunk that overlaps an injection match.
 
-    Checks adjacent chunk pairs, then the whole body; if the body matches but no
-    chunk does, every chunk is flagged (conservative).
+    Matches are found in the normalised concatenation of all chunk texts and mapped
+    back to chunk offsets, so a match spanning several chunks flags all of them and a
+    decoy flagged chunk cannot hide another. If the whole normalised body has more
+    matches than the concatenation accounts for (for example a match split by a
+    heading), every chunk of the document is quarantined.
     """
     flagged = {c.chunk_id for c in chunks if c.suspicious}
-    for a, b in zip(chunks, chunks[1:], strict=False):
-        if looks_like_injection(f"{a.text} {b.text}"):
-            flagged.update((a.chunk_id, b.chunk_id))
-    if not flagged and looks_like_injection(doc.body):
+    spans: list[tuple[int, int, str]] = []
+    joined = ""
+    for c in chunks:
+        norm = normalise_for_scan(c.text)
+        spans.append((len(joined), len(joined) + len(norm), c.chunk_id))
+        joined += norm + " "
+    matches = list(_INJECTION.finditer(joined))
+    for m in matches:
+        flagged.update(cid for lo, hi, cid in spans if lo < m.end() and m.start() < hi)
+    body_matches = len(_INJECTION.findall(normalise_for_scan(doc.body)))
+    if force_all or body_matches > len(matches):
         flagged = {c.chunk_id for c in chunks}
     return [dataclasses.replace(c, suspicious=True) if c.chunk_id in flagged else c for c in chunks]

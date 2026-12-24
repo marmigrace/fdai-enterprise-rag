@@ -93,6 +93,9 @@ class InMemoryIndex:
         ]
         return out
 
+    def suspicious_count(self, principal: Principal) -> int:
+        return sum(c.suspicious for c in self._eligible(principal))
+
     def search(
         self, query: str, principal: Principal, mode: Mode = "hybrid", k: int = 5
     ) -> list[SearchHit]:
@@ -101,8 +104,10 @@ class InMemoryIndex:
         pool = self._eligible(principal)
         if not pool:
             return []
-        lex = self._lexical(query, pool)
-        dense = self._dense(query, pool)
+        # The cap scales with k and quarantined chunks so planted text cannot crowd out real hits.
+        cap = max(CANDIDATES, k + sum(c.suspicious for c in pool))
+        lex = self._lexical(query, pool, cap)
+        dense = self._dense(query, pool, cap)
         if mode == "lexical":
             ranked = lex
         elif mode == "dense":
@@ -111,7 +116,7 @@ class InMemoryIndex:
             ranked = _rrf([lex, dense])
         return [SearchHit(c, s, i + 1) for i, (c, s) in enumerate(ranked[:k])]
 
-    def _lexical(self, query: str, pool: list[Chunk]) -> list[tuple[Chunk, float]]:
+    def _lexical(self, query: str, pool: list[Chunk], cap: int) -> list[tuple[Chunk, float]]:
         q_terms = set(tokenize(query))
         n = len(pool)
         lengths = {c.chunk_id: len(self._tokens[c.chunk_id]) for c in pool}
@@ -131,12 +136,12 @@ class InMemoryIndex:
                 score += idf * tf[term] * (BM25_K1 + 1) / denom
             if score > 0:
                 scored.append((c, score))
-        return _sort(scored)[:CANDIDATES]
+        return _sort(scored)[:cap]
 
-    def _dense(self, query: str, pool: list[Chunk]) -> list[tuple[Chunk, float]]:
+    def _dense(self, query: str, pool: list[Chunk], cap: int) -> list[tuple[Chunk, float]]:
         qv = embed(query)
         scored = [(c, cosine(qv, self._vectors[c.chunk_id])) for c in pool]
-        return _sort([(c, s) for c, s in scored if s > 0])[:CANDIDATES]
+        return _sort([(c, s) for c, s in scored if s > 0])[:cap]
 
 
 def _sort(scored: list[tuple[Chunk, float]]) -> list[tuple[Chunk, float]]:

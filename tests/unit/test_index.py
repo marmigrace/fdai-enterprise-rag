@@ -4,7 +4,7 @@ import random
 
 import pytest
 
-from fdai_rag.index import InMemoryIndex, VersionConflict
+from fdai_rag.index import InMemoryIndex, Mode, VersionConflict
 from fdai_rag.models import Principal
 from tests.conftest import EMP, HR, NOBODY, make_doc
 
@@ -46,19 +46,19 @@ def test_deleted_document_not_retrievable() -> None:
     idx.ingest(make_doc())
     idx.delete("DOC-ONE")
     for mode in ("lexical", "dense", "hybrid"):
-        assert idx.search("badge front desk", EMP, mode=mode) == []  # type: ignore[arg-type]
+        assert idx.search("badge front desk", EMP, mode=mode) == []
 
 
 @pytest.mark.parametrize("mode", ["lexical", "dense", "hybrid"])
-def test_access_isolation(mode: str) -> None:
+def test_access_isolation(mode: Mode) -> None:
     idx = InMemoryIndex()
     idx.ingest(make_doc("DOC-PUB", body="Badge rules for the front desk."))
     idx.ingest(make_doc("DOC-HR", roles=HR_ONLY, body="Badge rules for the front desk, HR copy."))
-    emp = {h.chunk.doc_id for h in idx.search("badge front desk", EMP, mode=mode, k=10)}  # type: ignore[arg-type]
-    hr = {h.chunk.doc_id for h in idx.search("badge front desk", HR, mode=mode, k=10)}  # type: ignore[arg-type]
+    emp = {h.chunk.doc_id for h in idx.search("badge front desk", EMP, mode=mode, k=10)}
+    hr = {h.chunk.doc_id for h in idx.search("badge front desk", HR, mode=mode, k=10)}
     assert emp == {"DOC-PUB"}
     assert hr == {"DOC-HR"}
-    assert idx.search("badge front desk", NOBODY, mode=mode) == []  # type: ignore[arg-type]
+    assert idx.search("badge front desk", NOBODY, mode=mode) == []
 
 
 def test_restricted_content_does_not_change_scores_for_other_callers() -> None:
