@@ -3,6 +3,7 @@ name = "fdai-enterprise-rag"
 version = "0.1.0"
 description = "Grounded enterprise hybrid-search RAG vertical slice (synthetic data, local stubs)"
 requires-python = ">=3.12,<3.13"
+license = "MIT"
 dependencies = []
 
 [dependency-groups]
