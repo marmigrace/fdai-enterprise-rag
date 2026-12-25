@@ -16,8 +16,6 @@
 
 **Status:** Active. The first slice works locally: it indexes synthetic policies, searches only what the caller's role may read, and answers with a checked quote or not at all. The embedding and the model are stubs, so the results say nothing about real retrieval or answer quality. There is no API server, no reranking and no real model yet.
 
-The target organisation is `forward-deployed-ai-lab` and the current owner is `marmigrace`.
-
 *Where it's heading:* a reference enterprise RAG pipeline with hybrid search, reranking, security trimming and cited, grounded answers. If it can't point to the paragraph, it doesn't get to sound confident.
 
 ## Contents
@@ -29,7 +27,6 @@ The target organisation is `forward-deployed-ai-lab` and the current owner is `m
 - [Roadmap](#roadmap)
 - [Getting started](#getting-started)
 - [Repository map](#repository-map)
-- [Under the hood](#under-the-hood)
 - [Checks](#checks)
 - [Contributing](#contributing)
 - [Security](#security)
@@ -110,24 +107,12 @@ The first question is answered with a citation. The second abstains, because the
 | [Slice design](docs/architecture/rag-slice.md) | What is built, what it proves and what is blocked |
 | [Evaluation report](docs/evaluation/report.md) | The measured results and their limits |
 | [Solution overview](docs/architecture/solution-overview.md) | Goal, components, data flow and boundaries |
-| [Architecture decisions](docs/adr/) | Language, persistence, deployment, observability, contracts |
+| [Architecture decisions](docs/adr/) | Proposed decisions on language, persistence, deployment, observability and contracts |
 | Contracts | [`openapi.yaml`](contracts/openapi.yaml), a proposal. No API is built yet |
 | [Threat model](docs/threat-model/README.md) | Trust boundaries and risks |
 | [Case study requirements](docs/case-study/README.md) | What a published case study must show |
 | [Local development](docs/runbooks/local-development.md) | How to run the slice, and its limits |
 | [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md) | How to propose changes and report issues |
-
-## Under the hood
-
-Five design decisions are written down as proposed ADRs. Some describe parts that aren't built yet:
-
-| Decision | What was chosen |
-|---|---|
-| [Language and framework](docs/adr/0001-language-framework.md) | Python 3.12, FastAPI, Pydantic, `uv`, Ruff, mypy, and pytest |
-| [Persistence and retrieval](docs/adr/0002-persistence.md) | PostgreSQL 16+ is the local relational store |
-| [Deployment](docs/adr/0003-deployment.md) | Docker/Compose for reproducible local development |
-| [Observability](docs/adr/0004-observability.md) | Instrument through OpenTelemetry and structured logs |
-| [API and data contracts](docs/adr/0005-api-and-events.md) | Publish OpenAPI 3.1 contracts and JSON Schema for persisted/indexed records |
 
 ## Checks
 
