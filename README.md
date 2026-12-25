@@ -14,23 +14,25 @@
 
 **Enterprise RAG: retrieval-augmented generation that is secure and grounded in your documents, with a citation for every answer.**
 
-It's heading towards a reference enterprise RAG pipeline with chunking, embedding, hybrid search, reranking, security trimming and cited, grounded answers. If it can't point to the paragraph, it doesn't get to sound confident.
+**Status:** Active. The first slice works locally: it indexes synthetic policies, searches only what the caller's role may read, and answers with a checked quote or not at all. The embedding and the model are stubs, so the results say nothing about real retrieval or answer quality. There is no API server, no reranking and no real model yet.
 
-**Status:** Active. The architecture and contracts are a proposal. A first local slice (FDAI-03) runs on synthetic data with stub generation and embedding: see [the slice design](docs/architecture/rag-slice.md). There is no API server, no reranking and no real model yet.
+The target organisation is `forward-deployed-ai-lab` and the current owner is `marmigrace`.
 
-The target organisation is `forward-deployed-ai-lab` and the current owner is `marmigrace`. Everything below is a plan unless the slice design says it is built.
+*Where it's heading:* a reference enterprise RAG pipeline with hybrid search, reranking, security trimming and cited, grounded answers. If it can't point to the paragraph, it doesn't get to sound confident.
 
 ## Contents
 
 - [Why this exists](#why-this-exists)
-- [How it will work](#how-it-will-work)
+- [How it works](#how-it-works)
 - [Guardrails](#guardrails)
-- [Planned stack](#planned-stack)
+- [Stack](#stack)
 - [Roadmap](#roadmap)
 - [Getting started](#getting-started)
 - [Repository map](#repository-map)
 - [Under the hood](#under-the-hood)
+- [Checks](#checks)
 - [Contributing](#contributing)
+- [Security](#security)
 - [Licence](#licence)
 - [Part of the Forward-Deployed AI Lab](#part-of-the-forward-deployed-ai-lab)
 
@@ -38,72 +40,86 @@ The target organisation is `forward-deployed-ai-lab` and the current owner is `m
 
 Enterprise chat assistants are easy to demo and hard to trust. They paraphrase policies that were superseded last month and leak documents to people who shouldn't see them. They also cite sources that don't say what the answer claims.
 
-This project will filter retrieval by the caller's access before generation. It will use deterministic chunking and versioning so stale text can't come back, and a citation check that rejects any quote not found in the source.
+This project filters by the caller's role before it searches, so restricted text never reaches the model. It keeps only the current version of each document. It refuses an answer when the quote behind it isn't in the source.
 
-## How it will work
+## How it works
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/diagrams/readme-flow-dark.excalidraw.svg">
   <img alt="Flow from left to right: a synthetic document is uploaded, then validated, parsed, chunked and hashed, then indexed with access-control metadata, then retrieved filtered by the caller's access, then a structured answer, with citation quotes verified." src="./docs/diagrams/readme-flow-light.excalidraw.svg">
 </picture>
 
-The first slice will ingest a synthetic Markdown document, deterministically chunk and index it, retrieve relevant passages, generate a schema-constrained answer and validate citations.
+The diagram shows the full design. This is what exists today:
+
+| Step | Today | Planned |
+|---|---|---|
+| Documents | 11 synthetic Markdown policies | PDF, DOCX and HTML |
+| Chunking | Deterministic, by section, with a version and a SHA-256 hash | |
+| Index | In memory | PostgreSQL with pgvector, once an image is vetted and pinned. Azure AI Search after that |
+| Search | Keyword search and a stub embedding, merged into one ranking. Filtered by role first | Real embeddings. Reranking, if approved |
+| Answer | A stub that copies a sentence from the source, or abstains | A real model through the AI gateway |
+| Citation check | Document, version, role and exact quote | |
+| Access | A role name given on the command line | Entra ID |
 
 ## Guardrails
 
-- Synthetic documents only. Prompts and document content are never logged by default.
-- Uploaded files and retrieved text are treated as untrusted input.
+- Synthetic documents only. Records sent for evaluation never carry prompts or document text.
+- Uploaded files and retrieved text are treated as untrusted input. Chunks that look like prompt injection are held back from the model. The filter is a set of patterns, so a reworded attack can pass it.
 - Authorisation happens at retrieval time, never by filtering after generation.
-- Domain logic stays independent of Azure SDKs: local pgvector adapters, Azure AI Search and Azure OpenAI for deployment.
-- Entra ID for users, managed identity between services, secrets in Key Vault.
+- Search, storage and generation stay independent of Azure SDKs.
 
-## Planned stack
+## Stack
 
-Python 3.12, uv, FastAPI, Pydantic, Ruff, mypy, pytest, PostgreSQL/pgvector, OpenTelemetry, Azure AI Search and Azure OpenAI.
+**In use:** Python 3.12, uv, pytest, Ruff and mypy. The slice has no runtime dependencies.
+
+**Planned:** FastAPI, Pydantic, PostgreSQL with pgvector, OpenTelemetry, Azure AI Search, Azure OpenAI, Entra ID and Key Vault.
 
 ## Roadmap
 
-| | Milestone |
-|---|---|
-| **M1** | Architecture and contracts |
-| **M2** | Development environment and quality gates |
-| **M3** | First vertical slice (only after M1 review) |
-| **M4** | Azure deployment and hardening |
+| | Milestone | State |
+|---|---|---|
+| **M1** | Architecture and contracts | Written. The ADRs are still marked Proposed |
+| **M2** | Development environment and quality gates | Built, except the container image |
+| **M3** | First vertical slice | Built with an in-memory index and stubs. pgvector is still to come |
+| **M4** | Azure deployment and hardening | Planned |
 
 The full breakdown is in the [milestones](docs/roadmap/milestones.md).
 
 ## Getting started
 
-Needs Python 3.12 and [uv](https://docs.astral.sh/uv/). No network service, model or cloud account is used.
+You need [uv](https://docs.astral.sh/uv/). It installs Python 3.12 and the pinned dependencies for you. After that, the slice runs offline: no model, database or cloud account.
 
 ```sh
-uv sync                                                  # pinned by uv.lock
-PYTHONPATH=src uv run python -m fdai_rag ask "How many days of annual leave do staff get?"
-PYTHONPATH=src uv run python -m fdai_rag ask --roles hr "What is the grade 5 salary band?"
-PYTHONPATH=src uv run python -m fdai_rag eval            # baseline vs hybrid metrics
-PYTHONPATH=src uv run python -m fdai_rag eval --write    # refresh docs/evaluation/report.md
-python3 scripts/check.py                                 # all local checks
+uv sync --all-extras
+export PYTHONPATH=src
+uv run python -m fdai_rag ask "How many days of annual leave do staff get?"
+uv run python -m fdai_rag ask "What is the grade 5 salary band?"
+uv run python -m fdai_rag ask --roles hr "What is the grade 5 salary band?"
 ```
 
-The latest results are in the [evaluation report](docs/evaluation/report.md). They come from stubs on a small synthetic set and are not a model benchmark. The standard targets are `make bootstrap`, `make lint`, `make typecheck`, `make test`, `make eval`; `make test-integration`, `make up`, `make down`, `make build` and `make security-scan` have nothing to run yet.
+The first question is answered with a citation. The second abstains, because the salary policy is restricted. The third gives the HR role and gets the answer.
+
+`uv run python -m fdai_rag eval` compares keyword, stub-embedding and hybrid search. The committed [evaluation report](docs/evaluation/report.md) covers 26 questions over 23 chunks. It is a small test of the pipeline, not a benchmark.
 
 ## Repository map
 
 | Read | Why |
 |---|---|
+| [`src/fdai_rag/`](src/fdai_rag/) and [`tests/`](tests/) | The pipeline and its tests |
+| [`data/`](data/) | The synthetic policies and the evaluation questions |
+| [Slice design](docs/architecture/rag-slice.md) | What is built, what it proves and what is blocked |
+| [Evaluation report](docs/evaluation/report.md) | The measured results and their limits |
 | [Solution overview](docs/architecture/solution-overview.md) | Goal, components, data flow and boundaries |
 | [Architecture decisions](docs/adr/) | Language, persistence, deployment, observability, contracts |
-| [Slice design](docs/architecture/rag-slice.md) | What FDAI-03 built, what it proves, what is blocked |
-| Contracts | [`openapi.yaml`](contracts/openapi.yaml) |
-| [Evaluation report](docs/evaluation/report.md) | Reproducible baseline-vs-hybrid metrics |
+| Contracts | [`openapi.yaml`](contracts/openapi.yaml), a proposal. No API is built yet |
 | [Threat model](docs/threat-model/README.md) | Trust boundaries and risks |
 | [Case study requirements](docs/case-study/README.md) | What a published case study must show |
-| Runbooks | [local development](docs/runbooks/local-development.md) |
+| [Local development](docs/runbooks/local-development.md) | How to run the slice, and its limits |
 | [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md) | How to propose changes and report issues |
 
 ## Under the hood
 
-Five design decisions are already written down as proposed ADRs:
+Five design decisions are written down as proposed ADRs. Some describe parts that aren't built yet:
 
 | Decision | What was chosen |
 |---|---|
@@ -113,19 +129,29 @@ Five design decisions are already written down as proposed ADRs:
 | [Observability](docs/adr/0004-observability.md) | Instrument through OpenTelemetry and structured logs |
 | [API and data contracts](docs/adr/0005-api-and-events.md) | Publish OpenAPI 3.1 contracts and JSON Schema for persisted/indexed records |
 
-The quality gates already in `.github/workflows/` are CI, CodeQL code scanning, container image scanning and a release workflow. Most jobs only do real work once code exists. A dev container, Docker Compose file and `.env.example` are ready for local development.
+## Checks
+
+```sh
+python3 scripts/check.py
+```
+
+This checks local Markdown links, lint, types and tests. CI repeats the lint, type and test steps on every pull request, and adds a dependency audit and a secret scan. CodeQL and container scanning are started by hand.
 
 ## Contributing
 
-Changes start with an issue. Open a pull request that closes it, and run `make lint typecheck test` before you push. Read [AGENTS.md](AGENTS.md) for the agent instructions and [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution rules. To report a suspected vulnerability, follow [SECURITY.md](SECURITY.md).
+This is a solo-maintained repository. Raise an issue first, then open a pull request that closes it. Read [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md) before you start.
+
+## Security
+
+Report a suspected vulnerability privately, as [SECURITY.md](SECURITY.md) describes.
 
 ## Licence
 
-No licence is granted. All rights reserved.
+Released under the [MIT License](LICENSE).
 
 ## Part of the Forward-Deployed AI Lab
 
-Nine small, honest projects that show how AI gets deployed inside an enterprise.
+Nine small, honest projects that show how AI gets deployed inside an enterprise: governed, measured and safe to run.
 
 | | Project | What it shows |
 |---|---|---|
