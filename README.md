@@ -154,7 +154,7 @@ Nine small, honest projects that show how AI gets deployed inside an enterprise:
 ---
 
 <p align="center">
-  <img src="assets/readme/obie-and-yuki.jpg" width="420" alt="Watercolour: Yuki, cream with red speckles, studies a page through a magnifying glass while Obie, black and tan, holds it by a bookshelf.">
+  <img src="assets/readme/obie-and-yuki.jpg" width="420" alt="Watercolour: Yuki, cream with red speckles, lies down to study a page through a magnifying glass while Obie, black and tan, holds it by a bookshelf.">
   <br><sub>Obie fetches the page. Yuki checks it says what Obie claims. Illustration AI-generated with Gemini.</sub>
 </p>
 
