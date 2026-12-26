@@ -89,6 +89,9 @@ def load_documents(directory: Path) -> list[Document]:
     return [parse_document(p.read_text(encoding="utf-8")) for p in sorted(directory.glob("*.md"))]
 
 
+HEADING = re.compile(r"#{1,6}(?!\S)[ \t]*([^\n]*)")
+
+
 def chunk_document(doc: Document) -> list[Chunk]:
     """Split by `##` section, then pack paragraphs up to MAX_CHUNK_CHARS. Stable IDs."""
     tagged = has_tag_characters(doc.body)
@@ -100,9 +103,10 @@ def chunk_document(doc: Document) -> list[Chunk]:
         block = block.strip()
         if not block:
             continue
-        if block.startswith("#"):
-            sections.append((block.lstrip("# ").strip() or "Untitled", []))
-        else:
+        while heading := HEADING.match(block):
+            sections.append((heading[1].strip() or "Untitled", []))
+            block = block[heading.end() :].strip()
+        if block:
             sections[-1][1].append(block)
     chunks: list[Chunk] = []
     for section, paragraphs in sections:

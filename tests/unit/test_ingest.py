@@ -139,3 +139,13 @@ def test_invisible_characters_are_scanned_through_and_removed_from_stored_text(c
     assert looks_like_injection(text)
     chunks = chunk_document(make_doc(body=text))
     assert chunks[0].suspicious and ch not in chunks[0].text
+
+
+def test_text_directly_under_a_heading_is_kept() -> None:
+    chunks = chunk_document(make_doc(body="## Leave\nStaff get 25 days."))
+    assert [(c.section, c.text) for c in chunks] == [("Leave", "Staff get 25 days.")]
+
+
+def test_hash_without_a_space_is_text_not_a_heading() -> None:
+    chunks = chunk_document(make_doc(body="#urgent: call the desk."))
+    assert [c.text for c in chunks] == ["#urgent: call the desk."]
