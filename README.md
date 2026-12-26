@@ -34,9 +34,15 @@
 
 ## Why this exists
 
+As a systems analyst, part of my job was keeping requirements traceable, so anyone could follow a feature back to what was asked for.
+
+I expect the same from an AI assistant. If it can't show me the paragraph, it's an opinion with good grammar.
+
 Enterprise chat assistants are easy to demo and hard to trust. They paraphrase policies that were superseded last month and leak documents to people who shouldn't see them. They also cite sources that don't say what the answer claims.
 
 This project filters by the caller's role before it searches, so restricted text never reaches the model. It keeps only the current version of each document. It refuses an answer when the quote behind it isn't in the source.
+
+**What it shows:** access control before search, checked citations and knowing when not to answer.
 
 ## How it works
 
